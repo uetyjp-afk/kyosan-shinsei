@@ -490,5 +490,7 @@ window.__t={get V(){return V},draw,set:(k,v)=>{V[k]=v;draw()}};
 setTimeout(()=>$('#splash').classList.add('hide'),80);
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}</script>
+<button id="toTop" type="button" style="position:fixed;right:14px;bottom:14px;z-index:9998;display:none;padding:10px 14px;border-radius:999px;border:1px solid #b6ab8d;background:#0a4630;color:#f6f5f1;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer">↑ トップ</button>
+<script>(function(){var b=document.getElementById('toTop');if(!b)return;function upd(){b.style.display=window.scrollY>500?'block':'none'}window.addEventListener('scroll',upd,{passive:true});b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});upd()})();</script>
 </body>
 </html>
