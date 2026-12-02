@@ -180,7 +180,7 @@ function chips(parent,group,opts,multi){
  const box=el('div',{className:'chips'});
  opts.forEach(([v,lb])=>{const c=el('button',{className:'chip',textContent:lb,type:'button'});
   const on=()=>{const cur=V[group];const isOn=multi?cur.includes(v):cur===v;c.classList.toggle('on',isOn)};
-  c.onclick=()=>{if(multi){const a=V[group];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v)}else V[group]=V[group]===v?'':v;on();draw()};
+  c.onclick=()=>{if(multi){const a=V[group];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v)}else V[group]=V[group]===v?'':v;box.querySelectorAll('.chip').forEach(x=>{if(x._sync)x._sync()});draw()};
   c._sync=on;box.appendChild(c);on()});
  parent.appendChild(box);return box}
 function row(parent,label,key,opts){
