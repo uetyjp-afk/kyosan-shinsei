@@ -86,7 +86,7 @@ table.rows .amt{text-align:right}
   <div class="cv"><img class="bg" src="./bg.jpg" alt=""><canvas id="cv" width="1785" height="2526"></canvas></div>
   <div class="fr" style="margin-bottom:10px"><label>ファイル名</label><input type="text" id="fname"></div>
   <div class="btns">
-   <button class="btn main" id="go">📄 PDFで保存</button>
+   <button class="btn main" id="go">📄 協賛金申請書をPDFで保存</button>
    <button class="btn sub" id="share">📤 共有で保存</button>
    <button class="btn sub" id="print">🖨 印刷</button>
    <button class="btn ghost" id="clr">クリア</button>
@@ -287,7 +287,7 @@ tarea(s,'備考欄','bikou',3);
 const rbox=chips(s,'ringi',[['ari','稟議書あり'],['nashi','稟議書なし']],false);
 const ringiSec=sec('稟議書');
 ringiSec.style.display='none';
-ringiSec.appendChild(el('p',{className:'note',textContent:'日付・所属・名前・印鑑と、決裁印の位置（所長／営業責任者）は申請書の「基本」と連動します'}));
+ringiSec.appendChild(el('p',{className:'note',textContent:'日付・所属・名前・印鑑は申請書の「基本」と連動します。決裁印も連動し、申請書で「所長」を選ぶと所属長の欄、「営業責任者」を選ぶと支社長の欄に入ります'}));
 row(ringiSec,'件名','rKenmei');
 tarea(ringiSec,'内容','rNaiyou',5);
 tarea(ringiSec,'今後の売上見込み状況及び決意','rMikomi',5);
@@ -300,10 +300,14 @@ const rbtns=el('div',{className:'btns'});
 const rb1=el('button',{className:'btn main',textContent:'📄 稟議書をPDFで保存',type:'button'});
 const rb2=el('button',{className:'btn sub',textContent:'📤 共有で保存',type:'button'});
 rbtns.appendChild(rb1);rbtns.appendChild(rb2);ringiSec.appendChild(rbtns);
+const rymd=(()=>{const d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)})();
+const rfr=el('div',{className:'fr'});rfr.appendChild(el('label',{textContent:'ファイル名'}));
+const rfi=el('input',{type:'text',value:'稟議書_'+rymd});rfr.appendChild(rfi);ringiSec.insertBefore(rfr,rbtns);
+function ringiName(){let n=(rfi.value||'').trim().replace(/[\\/:*?"<>|]/g,'_');if(!n)n='稟議書_'+rymd;if(!/\.pdf$/i.test(n))n+='.pdf';return n}
 rb1.onclick=async()=>{const m=$('#msg');m.textContent='稟議書を作成中…';
- try{const bytes=await ensureRingiPdf();downloadPdf(bytes,'稟議書_'+ymd8+'.pdf');m.textContent='稟議書を保存しました'}
+ try{const bytes=await ensureRingiPdf();downloadPdf(bytes,ringiName());m.textContent='稟議書を保存しました'}
  catch(e){m.textContent='稟議書を保存できませんでした：'+(e.message||e)}};
-rb2.onclick=async()=>{const m=$('#msg');const name='稟議書_'+ymd8+'.pdf';
+rb2.onclick=async()=>{const m=$('#msg');const name=ringiName();
  try{
   if(!(navigator.canShare&&navigator.share))throw new Error('このブラウザでは共有保存が使えません。「稟議書をPDFで保存」をお使いください');
   m.textContent='稟議書を作成中…';
@@ -423,42 +427,66 @@ function drawR(){
  if(!ctx2)return;
  const c=ctx2;c.clearRect(0,0,1785,2526);
  c.fillStyle='#ffffff';c.fillRect(0,0,1785,2526);
- const X=x=>x*S,Y=y=>y*S;
- const line=(x1,y1,x2,y2)=>{c.strokeStyle='#555';c.lineWidth=1.1*S;c.beginPath();c.moveTo(X(x1),Y(y1));c.lineTo(X(x2),Y(y2));c.stroke()};
- const box=(x,y,w,h)=>{c.strokeStyle='#555';c.lineWidth=1.1*S;c.strokeRect(X(x),Y(y),w*S,h*S)};
- const text=(t,x,y,fs,opt)=>{opt=opt||{};c.fillStyle='#17233b';c.font=(opt.bold?'700 ':'')+fs*S+'px "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';c.textAlign=opt.align||'left';c.textBaseline='alphabetic';c.fillText(String(t==null?'':t),X(x),Y(y))};
- const label=(x,y,w,h,t)=>{c.fillStyle='#eef4fb';c.fillRect(X(x),Y(y),w*S,h*S);box(x,y,w,h);String(t).split('\n').forEach((ln,i,ls)=>text(ln,x+w/2,y+h/2+4+(i-(ls.length-1)/2)*13,10,{align:'center',bold:true}))};
- const wrapIn=(t,x,yTop,w,fs,lh,maxLines)=>{c.fillStyle='#17233b';c.font=fs*S+'px "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';c.textAlign='left';c.textBaseline='alphabetic';let ln='',lines=[];
+ const X=x=>x*S,Y=y=>y*S,INK='#17233b';
+ const seg=(x1,y1,x2,y2,w)=>{c.strokeStyle='#222';c.lineWidth=w*S;c.beginPath();c.moveTo(X(x1),Y(y1));c.lineTo(X(x2),Y(y2));c.stroke()};
+ const rect=(x,y,w,h)=>{c.strokeStyle='#222';c.lineWidth=1.3*S;c.strokeRect(X(x),Y(y),w*S,h*S)};
+ const shade=(x,y,w,h)=>{c.fillStyle='#f2f2f2';c.fillRect(X(x),Y(y),w*S,h*S)};
+ const text=(t,x,y,fs,opt)=>{opt=opt||{};c.fillStyle=INK;c.font=(opt.bold?'700 ':'')+fs*S+'px "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';c.textAlign=opt.align||'left';c.textBaseline='alphabetic';c.fillText(String(t==null?'':t),X(x),Y(y))};
+ const wrapLines=(t,w,fs)=>{c.font=fs*S+'px "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';let ln='',lines=[];
   for(const ch of String(t||'')){if(ch==='\n'){lines.push(ln);ln='';continue}
    if(c.measureText(ln+ch).width/S>w){lines.push(ln);ln=ch}else ln+=ch}
-  if(ln)lines.push(ln);
-  lines.slice(0,maxLines).forEach((l2,i)=>c.fillText(l2,X(x),Y(yTop+fs+i*lh)))};
- text('稟 議 書',297,66,21,{align:'center',bold:true});
- line(232,76,362,76);
- /* 決裁欄（申請書の「印鑑2つ目」の選択と連動） */
- const kx=435,ky=30,kw=56,kh=17,kbh=44;
- box(kx,ky,kw*2,kh+kbh);
- line(kx+kw,ky,kx+kw,ky+kh+kbh);line(kx,ky+kh,kx+kw*2,ky+kh);
- text('所長',kx+kw/2,ky+12.5,10,{align:'center',bold:true});
- text('営業責任者',kx+kw+kw/2,ky+12.5,9,{align:'center',bold:true});
- if(V.stamp&&hanko.complete&&hanko.naturalWidth)c.drawImage(hanko,X(V.stampPos==='eigyo'?kx+kw+15:kx+15),Y(ky+kh+10),26*S,24*S);
+  if(ln)lines.push(ln);return lines};
+ const rule=(y,x1,x2)=>{c.strokeStyle='#999';c.lineWidth=0.4*S;c.beginPath();c.moveTo(X(x1),Y(y));c.lineTo(X(x2),Y(y));c.stroke()};
+ /* タイトル */
+ text('稟　議　書',297.5,74,16,{align:'center'});
+ /* ヘッダー行（日付・所属・氏名） */
+ const HY=87.8,HH=20.8,L=43.4,R=551.6,LC=91.4;
+ const hbox=(x1,x2,labW,lab,centered)=>{
+  shade(x1,HY,labW,HH);rect(x1,HY,x2-x1,HH);seg(x1+labW,HY,x1+labW,HY+HH,0.6);
+  if(centered)text(lab,x1+labW/2,HY+13.7,8.5,{align:'center',bold:true});
+  else text(lab,x1+2.5,HY+13.7,8.5,{bold:true})};
+ hbox(43.4,220.7,48,'日付',true);
+ text('年',145.5,HY+13.7,8.5,{align:'center'});text('月',178.5,HY+13.7,8.5,{align:'center'});text('日',204.5,HY+13.7,8.5,{align:'center'});
+ text(V.dY,136,HY+13.7,10.5,{align:'right'});text(V.dM,169,HY+13.7,10.5,{align:'right'});text(V.dD,195,HY+13.7,10.5,{align:'right'});
+ hbox(236.8,372.6,34.5,'所属',false);
+ text(V.shozoku,277.5,HY+13.7,10.5);
+ hbox(388.8,551.6,34.5,'氏名',false);
+ text(V.tanto,430,HY+13.7,10.5);
+ text('印',532.5,HY+13.7,8.5,{align:'center'});
+ if(V.stamp&&hanko.complete&&hanko.naturalWidth)c.drawImage(hanko,X(501),Y(88.7),23*S,19*S);
  /* 本表 */
- const L=40,Rr=555,T=110,LW=92;
- const rowsDef=[['日付',26],['所属',26],['氏名',32],['件名',30],['内容',190],['今後の売上見込み\n状況及び決意',190],['添付書類',30]];
- let yy=T;const tops={};
- rowsDef.forEach(([lb,h])=>{tops[lb]=yy;label(L,yy,LW,h,lb);box(L+LW,yy,Rr-L-LW,h);yy+=h});
- text(V.dY+'年'+V.dM+'月'+V.dD+'日',L+LW+10,tops['日付']+17,11);
- text(V.shozoku,L+LW+10,tops['所属']+17,11);
- text(V.tanto,L+LW+10,tops['氏名']+20,11.5);
- if(V.stamp&&hanko.complete&&hanko.naturalWidth){const nw=c.measureText(String(V.tanto||'')).width/S;c.drawImage(hanko,X(L+LW+18+nw),Y(tops['氏名']+5),24*S,22*S)}
- text(V.rKenmei,L+LW+10,tops['件名']+19,11.5,{bold:true});
- wrapIn(V.rNaiyou,L+LW+10,tops['内容']+8,Rr-L-LW-20,10.5,15.5,11);
- wrapIn(V.rMikomi,L+LW+10,tops['今後の売上見込み\n状況及び決意']+8,Rr-L-LW-20,10.5,15.5,11);
- const ty=tops['添付書類'];
- text('あり',L+LW+34,ty+20,11,{align:'center'});
- text('なし',L+LW+104,ty+20,11,{align:'center'});
- const circ=cx=>{c.strokeStyle='#1c4f9c';c.lineWidth=1.6*S;c.beginPath();c.ellipse(X(cx),Y(ty+16),15*S,11*S,0,0,Math.PI*2);c.stroke()};
- if(V.rTenpu==='ari')circ(L+LW+34);else if(V.rTenpu==='nashi')circ(L+LW+104);
+ shade(L,119,LC-L,707.9-119);
+ rect(L,119,R-L,676.1-119);
+ seg(LC,119,LC,707.9,0.6);
+ seg(L,169.2,R,169.2,1.3);seg(L,537.5,R,537.5,1.3);seg(LC,558.9,R,558.9,1.3);
+ text('件名',67.4,147,8.5,{align:'center',bold:true});
+ text('内容',67.4,356,8.5,{align:'center',bold:true});
+ [135.7,152.5].forEach(y=>rule(y,LC,R));
+ for(let y=186;y<=521;y+=16.75)rule(y,LC,R);
+ for(let y=575.6;y<=660;y+=16.75)rule(y,LC,R);
+ text('今後の売り上げ見込み状況及び決意',321.5,552.5,10.8,{align:'center',bold:true});
+ wrapLines(V.rKenmei,446,11).slice(0,3).forEach((ln,i)=>text(ln,97.5,132+i*16.75,11));
+ wrapLines(V.rNaiyou,446,10.5).slice(0,22).forEach((ln,i)=>text(ln,97.5,182.5+i*16.75,10.5));
+ wrapLines(V.rMikomi,446,10.5).slice(0,7).forEach((ln,i)=>text(ln,97.5,572.1+i*16.75,10.5));
+ /* 添付書類 */
+ rect(L,676.1,236.8-L,31.8);
+ text('添付書類',67.4,695.5,8.5,{align:'center',bold:true});
+ const cbox=x=>{c.strokeStyle='#222';c.lineWidth=0.8*S;c.strokeRect(X(x),Y(684.5),6.5*S,6.5*S)};
+ const cmark=x=>{c.save();c.translate(X(x+3.25),Y(687.8));c.strokeStyle='#1c4f9c';c.lineWidth=1.6*S;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(-2*S,0);c.lineTo(-0.5*S,1.8*S);c.lineTo(2.3*S,-1.7*S);c.stroke();c.restore()};
+ cbox(102.4);text('あり',114,691.5,10.8);cbox(184.3);text('なし',196,691.5,10.8);
+ if(V.rTenpu==='ari')cmark(102.4);else if(V.rTenpu==='nashi')cmark(184.3);
+ /* 決裁印（申請書の印鑑2つ目の選択と連動：所長→所属長、営業責任者→支社長） */
+ const KY=718.5;
+ shade(L,KY,LC-L,774.1-KY);rect(L,KY,372.6-L,774.1-KY);
+ seg(LC,KY,LC,774.1,0.6);seg(LC,731.7,372.6,731.7,0.6);
+ seg(173.3,KY,173.3,774.1,0.6);seg(220.7,KY,220.7,774.1,0.6);
+ text('決裁印',67.4,749,8.5,{align:'center',bold:true});
+ text('会長・社長',132.4,729,8.5,{align:'center',bold:true});
+ text('支社長',197,729,8.5,{align:'center',bold:true});
+ text('所属長',296.7,729,8.5,{align:'center',bold:true});
+ if(V.stamp&&hanko.complete&&hanko.naturalWidth){const cx=V.stampPos==='eigyo'?197:296.7;c.drawImage(hanko,X(cx-15),Y(739.1),30*S,27.5*S)}
+ /* フッター */
+ text('2017.04作成',43.5,783.5,7.7);text('NJH-004',101,783.5,7.7);
 }
 let ringiMemo={sig:'',bytes:null};
 function ringiSig(){return JSON.stringify({r:V.ringi,k:V.rKenmei,n:V.rNaiyou,m:V.rMikomi,t:V.rTenpu,d:[V.dY,V.dM,V.dD],s:V.shozoku,ta:V.tanto,st:V.stamp,sp:V.stampPos})+'|'+hankoVer}
@@ -483,11 +511,11 @@ $('#go').onclick=async()=>{const m=$('#msg');m.textContent='作成中…';
  catch(e){m.textContent='保存できませんでした：'+(e.message||e)}};
 $('#share').onclick=async()=>{const m=$('#msg');const name=pdfName();
  try{
-  if(!(navigator.canShare&&navigator.share))throw new Error('このブラウザでは共有保存が使えません。「PDFで保存」をお使いください');
+  if(!(navigator.canShare&&navigator.share))throw new Error('このブラウザでは共有保存が使えません。「協賛金申請書をPDFで保存」をお使いください');
   m.textContent='作成中…';
   const bytes=await ensurePdf();
   const file=new File([bytes],name,{type:'application/pdf'});
-  if(!navigator.canShare({files:[file]}))throw new Error('このブラウザではファイルを共有できません。「PDFで保存」をお使いください');
+  if(!navigator.canShare({files:[file]}))throw new Error('このブラウザではファイルを共有できません。「協賛金申請書をPDFで保存」をお使いください');
   await navigator.share({files:[file]});
   m.textContent='共有しました：'+name;
  }catch(e){if(e&&e.name==='AbortError')m.textContent='共有をキャンセルしました';
