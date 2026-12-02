@@ -124,7 +124,7 @@ function defV(){
  shiharai:'',genAmt:'',sosaiM:'',sosaiAmt:'',furiKijitsu:'',furiAmt:'',
  urikake:'',uriY:'',uriM:'',site:'',genM:'',genD:'',kurikoshi:'',zengetsu:'',
  rate1:'',rate2:'',perY1:'',perM1:'',perY2:'',perM2:'',
- kakusho:'nashi',mokuhyo:'',jisseki2:'',bikou:'',
+ kakusho:'nashi',mokuhyo:'',jisseki2:'',bikou:'',ringi:'',rKenmei:'',rNaiyou:'',rMikomi:'',rTenpu:'',
  nY:'',nM:'',nD:'',okurisaki:'kijo',seisaku:[],shell:'',colorName:'',
  tegusu:'',tegusuLen:'',vent:'',ventMm:'',vol:'',nidan:false,pb:'',sonota:''};
  if(V.rows){V.rows.forEach((r,i)=>Object.assign(r,F.rows[i]));delete F.rows}
@@ -283,6 +283,47 @@ s=sec('覚書・備考');
 chips(s,'kakusho',[['ari','覚書あり'],['nashi','覚書なし']],false);
 row(s,'協賛条件・目標','mokuhyo');row(s,'協賛条件・実績','jisseki2');
 tarea(s,'備考欄','bikou',3);
+/* 稟議書（ありを押すと作成するか聞く） */
+const rbox=chips(s,'ringi',[['ari','稟議書あり'],['nashi','稟議書なし']],false);
+const ringiSec=sec('稟議書');
+ringiSec.style.display='none';
+ringiSec.appendChild(el('p',{className:'note',textContent:'日付・所属・名前・印鑑と、決裁印の位置（所長／営業責任者）は申請書の「基本」と連動します'}));
+row(ringiSec,'件名','rKenmei');
+tarea(ringiSec,'内容','rNaiyou',5);
+tarea(ringiSec,'今後の売上見込み状況及び決意','rMikomi',5);
+chips(ringiSec,'rTenpu',[['ari','添付書類あり'],['nashi','添付書類なし']],false);
+const rpvw=el('div',{className:'cv'});
+const cv2=el('canvas',{id:'cv2',width:1785,height:2526});
+rpvw.appendChild(cv2);ringiSec.appendChild(rpvw);
+const ctx2=cv2.getContext('2d');
+const rbtns=el('div',{className:'btns'});
+const rb1=el('button',{className:'btn main',textContent:'📄 稟議書をPDFで保存',type:'button'});
+const rb2=el('button',{className:'btn sub',textContent:'📤 共有で保存',type:'button'});
+rbtns.appendChild(rb1);rbtns.appendChild(rb2);ringiSec.appendChild(rbtns);
+rb1.onclick=async()=>{const m=$('#msg');m.textContent='稟議書を作成中…';
+ try{const bytes=await ensureRingiPdf();downloadPdf(bytes,'稟議書_'+ymd8+'.pdf');m.textContent='稟議書を保存しました'}
+ catch(e){m.textContent='稟議書を保存できませんでした：'+(e.message||e)}};
+rb2.onclick=async()=>{const m=$('#msg');const name='稟議書_'+ymd8+'.pdf';
+ try{
+  if(!(navigator.canShare&&navigator.share))throw new Error('このブラウザでは共有保存が使えません。「稟議書をPDFで保存」をお使いください');
+  m.textContent='稟議書を作成中…';
+  const bytes=await ensureRingiPdf();
+  const file=new File([bytes],name,{type:'application/pdf'});
+  if(!navigator.canShare({files:[file]}))throw new Error('このブラウザではファイルを共有できません。「稟議書をPDFで保存」をお使いください');
+  await navigator.share({files:[file]});
+  m.textContent='稟議書を共有しました';
+ }catch(e){if(e&&e.name==='AbortError')m.textContent='共有をキャンセルしました';
+  else m.textContent='稟議書を共有できませんでした：'+(e.message||e)}};
+const rSync=()=>{rbox.querySelectorAll('.chip').forEach(c=>{if(c._sync)c._sync()})};
+const rAri=rbox.querySelectorAll('.chip')[0],rNashi=rbox.querySelectorAll('.chip')[1];
+rAri.onclick=()=>{
+ if(V.ringi==='ari'){V.ringi='';ringiSec.style.display='none';rSync();draw();return}
+ if(!confirm('稟議書の作成もしますか？'))return;
+ V.ringi='ari';rSync();ringiSec.style.display='';drawR();
+ setTimeout(()=>ringiSec.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+const rNashiOrig=rNashi.onclick;
+rNashi.onclick=()=>{rNashiOrig();ringiSec.style.display=V.ringi==='ari'?'':'none';if(V.ringi==='ari')drawR()};
+
 /* ワーキング・ダミー */
 s=sec('ワーキング・ダミーの場合');
 row3(s,'希望納期',['nY','nM','nD'],['年','月','日']);
@@ -360,6 +401,7 @@ function draw(){
  if(V.stamp&&hanko.complete&&hanko.naturalWidth){
   ctx.drawImage(hanko,514.4*S,103.8*S,20.2*S,18.5*S);
   ctx.drawImage(hanko,(V.stampPos==='eigyo'?327.0:290.4)*S,593*S,26.2*S,24*S)}
+ if(V.ringi==='ari')drawR();
 }
 hanko.onload=draw;
 /* ===== 出力 ===== */
@@ -377,6 +419,60 @@ async function makePdf(){
  pg.drawImage(im,{x:0,y:0,width:sz.width,height:sz.height});
  return doc.save();
 }
+function drawR(){
+ if(!ctx2)return;
+ const c=ctx2;c.clearRect(0,0,1785,2526);
+ c.fillStyle='#ffffff';c.fillRect(0,0,1785,2526);
+ const X=x=>x*S,Y=y=>y*S;
+ const line=(x1,y1,x2,y2)=>{c.strokeStyle='#555';c.lineWidth=1.1*S;c.beginPath();c.moveTo(X(x1),Y(y1));c.lineTo(X(x2),Y(y2));c.stroke()};
+ const box=(x,y,w,h)=>{c.strokeStyle='#555';c.lineWidth=1.1*S;c.strokeRect(X(x),Y(y),w*S,h*S)};
+ const text=(t,x,y,fs,opt)=>{opt=opt||{};c.fillStyle='#17233b';c.font=(opt.bold?'700 ':'')+fs*S+'px "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';c.textAlign=opt.align||'left';c.textBaseline='alphabetic';c.fillText(String(t==null?'':t),X(x),Y(y))};
+ const label=(x,y,w,h,t)=>{c.fillStyle='#eef4fb';c.fillRect(X(x),Y(y),w*S,h*S);box(x,y,w,h);String(t).split('\n').forEach((ln,i,ls)=>text(ln,x+w/2,y+h/2+4+(i-(ls.length-1)/2)*13,10,{align:'center',bold:true}))};
+ const wrapIn=(t,x,yTop,w,fs,lh,maxLines)=>{c.fillStyle='#17233b';c.font=fs*S+'px "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';c.textAlign='left';c.textBaseline='alphabetic';let ln='',lines=[];
+  for(const ch of String(t||'')){if(ch==='\n'){lines.push(ln);ln='';continue}
+   if(c.measureText(ln+ch).width/S>w){lines.push(ln);ln=ch}else ln+=ch}
+  if(ln)lines.push(ln);
+  lines.slice(0,maxLines).forEach((l2,i)=>c.fillText(l2,X(x),Y(yTop+fs+i*lh)))};
+ text('稟 議 書',297,66,21,{align:'center',bold:true});
+ line(232,76,362,76);
+ /* 決裁欄（申請書の「印鑑2つ目」の選択と連動） */
+ const kx=435,ky=30,kw=56,kh=17,kbh=44;
+ box(kx,ky,kw*2,kh+kbh);
+ line(kx+kw,ky,kx+kw,ky+kh+kbh);line(kx,ky+kh,kx+kw*2,ky+kh);
+ text('所長',kx+kw/2,ky+12.5,10,{align:'center',bold:true});
+ text('営業責任者',kx+kw+kw/2,ky+12.5,9,{align:'center',bold:true});
+ if(V.stamp&&hanko.complete&&hanko.naturalWidth)c.drawImage(hanko,X(V.stampPos==='eigyo'?kx+kw+15:kx+15),Y(ky+kh+10),26*S,24*S);
+ /* 本表 */
+ const L=40,Rr=555,T=110,LW=92;
+ const rowsDef=[['日付',26],['所属',26],['氏名',32],['件名',30],['内容',190],['今後の売上見込み\n状況及び決意',190],['添付書類',30]];
+ let yy=T;const tops={};
+ rowsDef.forEach(([lb,h])=>{tops[lb]=yy;label(L,yy,LW,h,lb);box(L+LW,yy,Rr-L-LW,h);yy+=h});
+ text(V.dY+'年'+V.dM+'月'+V.dD+'日',L+LW+10,tops['日付']+17,11);
+ text(V.shozoku,L+LW+10,tops['所属']+17,11);
+ text(V.tanto,L+LW+10,tops['氏名']+20,11.5);
+ if(V.stamp&&hanko.complete&&hanko.naturalWidth){const nw=c.measureText(String(V.tanto||'')).width/S;c.drawImage(hanko,X(L+LW+18+nw),Y(tops['氏名']+5),24*S,22*S)}
+ text(V.rKenmei,L+LW+10,tops['件名']+19,11.5,{bold:true});
+ wrapIn(V.rNaiyou,L+LW+10,tops['内容']+8,Rr-L-LW-20,10.5,15.5,11);
+ wrapIn(V.rMikomi,L+LW+10,tops['今後の売上見込み\n状況及び決意']+8,Rr-L-LW-20,10.5,15.5,11);
+ const ty=tops['添付書類'];
+ text('あり',L+LW+34,ty+20,11,{align:'center'});
+ text('なし',L+LW+104,ty+20,11,{align:'center'});
+ const circ=cx=>{c.strokeStyle='#1c4f9c';c.lineWidth=1.6*S;c.beginPath();c.ellipse(X(cx),Y(ty+16),15*S,11*S,0,0,Math.PI*2);c.stroke()};
+ if(V.rTenpu==='ari')circ(L+LW+34);else if(V.rTenpu==='nashi')circ(L+LW+104);
+}
+let ringiMemo={sig:'',bytes:null};
+function ringiSig(){return JSON.stringify({r:V.ringi,k:V.rKenmei,n:V.rNaiyou,m:V.rMikomi,t:V.rTenpu,d:[V.dY,V.dM,V.dD],s:V.shozoku,ta:V.tanto,st:V.stamp,sp:V.stampPos})+'|'+hankoVer}
+async function makeRingiPdf(){
+ if(!window.PDFLib)throw new Error('PDF部品を読み込めませんでした。通信状況を確認してください。');
+ drawR();
+ const png=await new Promise(r=>cv2.toBlob(r,'image/png'));
+ const doc=await PDFLib.PDFDocument.create(),pg=doc.addPage([W,H]),im=await doc.embedPng(new Uint8Array(await png.arrayBuffer()));
+ pg.drawImage(im,{x:0,y:0,width:W,height:H});
+ return doc.save();
+}
+async function ensureRingiPdf(){const sig=ringiSig();
+ if(ringiMemo.sig===sig&&ringiMemo.bytes)return ringiMemo.bytes;
+ const bytes=await makeRingiPdf();ringiMemo={sig,bytes};return bytes}
 async function ensurePdf(){const sig=pdfSig();
  if(pdfMemo.sig===sig&&pdfMemo.bytes)return pdfMemo.bytes;
  const bytes=await makePdf();pdfMemo={sig,bytes};return bytes}
@@ -486,7 +582,7 @@ function updSetup(){const g=$('#setupGuide');if(!g)return;
 impInfo();sealInfo();updSetup();
 document.querySelector('.cv img.bg').onload=draw;
 draw();
-window.__t={get V(){return V},draw,set:(k,v)=>{V[k]=v;draw()}};
+window.__t={get V(){return V},draw,drawR,ensureRingiPdf,set:(k,v)=>{V[k]=v;draw()}};
 setTimeout(()=>$('#splash').classList.add('hide'),80);
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}</script>
